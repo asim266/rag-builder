@@ -131,7 +131,7 @@ What type of content?
 ```
 
 **Recommended defaults:**
-- Chunk size: **500-1000 tokens** (not characters)
+- Chunk size: **500-1500 characters** (~125-375 tokens). Adjust based on your embedding model's context window.
 - Overlap: **10-20%** of chunk size
 - Always preserve sentence boundaries
 - Always include source metadata with every chunk
@@ -140,12 +140,16 @@ What type of content?
 from langchain.text_splitter import RecursiveCharacterTextSplitter
 
 def create_chunks(documents: list[dict], chunk_size=1000, chunk_overlap=200) -> list[dict]:
-    """Split documents into chunks with metadata preservation."""
+    """Split documents into chunks with metadata preservation.
+
+    chunk_size is in characters (len). ~4 chars per token on average.
+    For token-based splitting, use a tiktoken length_function instead.
+    """
     splitter = RecursiveCharacterTextSplitter(
         chunk_size=chunk_size,
         chunk_overlap=chunk_overlap,
         separators=["\n\n", "\n", ". ", " ", ""],
-        length_function=len,
+        length_function=len,  # Character-based; for tokens use tiktoken
     )
 
     chunks = []
@@ -286,9 +290,20 @@ def search_faiss(index, query_embedding: list[float], k=5):
     return distances[0], indices[0]
 
 def save_faiss(index, chunks, filepath="faiss_index"):
+    """Save FAISS index and chunks. Uses JSON for safety."""
     faiss.write_index(index, f"{filepath}.index")
-    with open(f"{filepath}_chunks.pkl", "wb") as f:
-        pickle.dump(chunks, f)
+    import json
+    safe_chunks = [{"text": c["text"], "metadata": c["metadata"]} for c in chunks]
+    with open(f"{filepath}_chunks.json", "w") as f:
+        json.dump(safe_chunks, f)
+
+def load_faiss(filepath="faiss_index"):
+    """Load saved FAISS index and chunks."""
+    import json
+    index = faiss.read_index(f"{filepath}.index")
+    with open(f"{filepath}_chunks.json") as f:
+        chunks = json.load(f)
+    return index, chunks
 ```
 
 **Qdrant (production-ready, managed or self-hosted):**
@@ -298,7 +313,10 @@ from qdrant_client.models import Distance, VectorParams, PointStruct
 
 def setup_qdrant(collection_name="documents", dimension=1536, url="http://localhost:6333"):
     client = QdrantClient(url=url)
-    client.recreate_collection(
+    # recreate_collection() is deprecated in qdrant-client >= 1.7
+    if client.collection_exists(collection_name):
+        client.delete_collection(collection_name)
+    client.create_collection(
         collection_name=collection_name,
         vectors_config=VectorParams(size=dimension, distance=Distance.COSINE),
     )
@@ -393,6 +411,8 @@ def rerank(query: str, contexts: list[dict], top_k=3) -> list[dict]:
 ```
 
 **Level 4: Query transformation**
+
+**Security note:** User queries are interpolated into LLM prompts below. In user-facing apps, wrap user input in XML-style delimiters to reduce prompt injection risk:
 ```python
 def hyde_transform(query: str, llm_client) -> str:
     """HyDE: Generate a hypothetical document to improve retrieval."""
@@ -400,7 +420,7 @@ def hyde_transform(query: str, llm_client) -> str:
         model="gpt-4o-mini",
         messages=[{
             "role": "user",
-            "content": f"Write a short passage that would answer this question: {query}"
+            "content": f"Write a short passage that would answer the question in <question> tags.\n<question>{query}</question>"
         }],
         max_tokens=200,
     )

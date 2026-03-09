@@ -60,9 +60,12 @@ def main():
     parser.add_argument("--persist-dir", default="./chroma_db", help="ChromaDB storage directory")
     args = parser.parse_args()
 
-    directory = Path(args.directory)
+    directory = Path(args.directory).resolve()
     if not directory.exists():
         print(f"Directory not found: {directory}")
+        return
+    if not directory.is_dir():
+        print(f"Not a directory: {directory}")
         return
 
     # Load documents
@@ -70,6 +73,9 @@ def main():
     documents = []
     supported = {".pdf", ".md", ".txt", ".py", ".js", ".ts", ".html", ".docx"}
     for filepath in sorted(directory.rglob("*")):
+        # Skip symlinks to prevent path traversal
+        if filepath.is_symlink():
+            continue
         if filepath.suffix in supported and filepath.is_file():
             text = load_file(filepath)
             if text and text.strip():

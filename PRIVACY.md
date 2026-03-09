@@ -9,22 +9,28 @@ This plugin does **not** collect, store, transmit, or process any personal data,
 
 ## What This Plugin Does
 
-This plugin provides instructional guidance, code examples, Python scripts, and best practices for building Retrieval Augmented Generation (RAG) pipelines. It does not:
+This plugin provides instructional guidance, code examples, Python scripts, and best practices for building Retrieval Augmented Generation (RAG) pipelines. The plugin skill file itself does not:
 
-- Connect to any external servers or APIs
-- Send or receive data over the network
 - Store any user information locally or remotely
 - Track usage, behavior, or analytics
-- Access credentials, tokens, or API keys
 - Collect any form of personally identifiable information (PII)
 
-## Third-Party Services
+## Third-Party API Usage
 
-This plugin does not integrate with or send data to any third-party services. The code examples reference third-party APIs (OpenAI, Pinecone, Qdrant Cloud, etc.) but the plugin itself does not call them. Users are responsible for their own API key management and usage.
+**Important:** Some bundled scripts call external APIs when run by the user:
+
+- **`check-rag.py`** calls the **OpenAI API** for embeddings and LLM-based quality checks. Running this script transmits your query text and retrieved document chunks to OpenAI's servers.
+- **`index-documents.py`** calls the **OpenAI Embeddings API** when run with `--embedding openai` (the default). Use `--embedding local` to keep all data local.
+- **`benchmark-chunking.py`** uses **local sentence-transformers** only and does NOT call external APIs.
+
+Users are responsible for:
+- Reviewing OpenAI's privacy policy before sending sensitive data
+- Managing their own API keys securely (via environment variables, never hardcoded)
+- Choosing `--embedding local` when data must not leave the network
 
 ## Security
 
-The bundled scripts (`index-documents.py`, `check-rag.py`, and `benchmark-chunking.py`) run entirely within the user's local environment. They process local files and interact with locally-configured vector stores. No data from these scripts is transmitted externally unless the user explicitly configures external API endpoints.
+The bundled scripts process local files and interact with locally-configured vector stores. **`check-rag.py` and `index-documents.py` (with `--embedding openai`) transmit document content to OpenAI's API.** Use `--embedding local` or `benchmark-chunking.py` for fully offline operation.
 
 ## Disclaimer
 

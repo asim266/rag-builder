@@ -111,8 +111,10 @@ client = QdrantClient(path="./qdrant_db")
 # or Docker: QdrantClient(url="http://localhost:6333")
 # or Cloud: QdrantClient(url="https://xxx.qdrant.io", api_key="...")
 
-# Create collection
-client.recreate_collection(
+# Create collection (recreate_collection was removed in qdrant-client >= 1.7)
+if client.collection_exists("docs"):
+    client.delete_collection("docs")
+client.create_collection(
     collection_name="docs",
     vectors_config=VectorParams(size=384, distance=Distance.COSINE),
 )
