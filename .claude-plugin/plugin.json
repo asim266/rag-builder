@@ -1,0 +1,31 @@
+{
+  "name": "rag-builder",
+  "version": "1.0.0",
+  "description": "Expert RAG (Retrieval Augmented Generation) guidance for building production-quality search and Q&A systems. Covers document processing, chunking strategies, embedding selection, vector stores (ChromaDB, FAISS, Qdrant, Pinecone, pgvector), retrieval pipelines, hybrid search, reranking, and RAG evaluation.",
+  "author": {
+    "name": "asim266"
+  },
+  "repository": "https://github.com/asim266/rag-builder",
+  "homepage": "https://github.com/asim266/rag-builder",
+  "license": "MIT",
+  "keywords": [
+    "rag",
+    "retrieval-augmented-generation",
+    "vector-database",
+    "embeddings",
+    "chunking",
+    "chromadb",
+    "faiss",
+    "qdrant",
+    "pinecone",
+    "pgvector",
+    "langchain",
+    "llamaindex",
+    "semantic-search",
+    "reranking",
+    "hybrid-search",
+    "document-qa",
+    "llm"
+  ],
+  "skills": ["./skills/rag-builder"]
+}
